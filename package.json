@@ -38,5 +38,8 @@
     "@types/node": "^24.19.5",
     "typescript": "~5.9",
     "viem": "^2.58.13"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }
