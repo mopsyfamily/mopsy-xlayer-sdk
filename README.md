@@ -9,7 +9,7 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/mopsyfamily/mopsy-xlayer-integrations">Integrations</a>
   &nbsp;·&nbsp;
-  <a href="https://x.com/mopsyfamily">X</a>
+  <a href="https://x.com/usemopsy">X</a>
   &nbsp;·&nbsp;
   <a href="https://t.me/mopsyfamily">Telegram</a>
 </p>
