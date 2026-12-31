@@ -30,7 +30,7 @@ import {
   type LaunchParams,
   type TxRequest,
 } from "../src/index.ts";
-import { skip as noDeployment } from "./deployment.ts";
+import { skipFork as noDeployment } from "./deployment.ts";
 
 const url = process.env.ANVIL_RPC_URL;
 const skip = noDeployment || (!url && "ANVIL_RPC_URL not set");

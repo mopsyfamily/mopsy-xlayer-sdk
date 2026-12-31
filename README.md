@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mopsy.family"><img src="assets/banner.png" width="100%" alt="MOPSY SDK: TypeScript for the MOPSY launchpad on X Layer"></a>
+  <a href="https://mopsy.family"><img src="assets/banner.png" width="100%" alt="MOPSY SDK: quote, launch and trade on X Layer from TypeScript"></a>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/mopsyfamily/mopsy-xlayer-sdk/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/mopsyfamily/mopsy-xlayer-sdk/ci.yml?branch=main&style=flat-square&label=CI&labelColor=111113&color=3b3f46"></a>
-  <img alt="X Layer chain 196" src="https://img.shields.io/badge/X%20Layer-chain%20196-3b3f46?style=flat-square&labelColor=111113">
+  <a href="https://www.oklink.com/xlayer/address/0xCb578a03efE1375479D75373a4fd9637dBaBb50B"><img alt="X Layer: mainnet 196" src="https://img.shields.io/badge/X%20Layer-mainnet%20196-3b3f46?style=flat-square&labelColor=111113"></a>
   <img alt="viem 2" src="https://img.shields.io/badge/viem-2-3b3f46?style=flat-square&labelColor=111113">
 </p>
 
@@ -28,8 +28,10 @@ It depends on [viem](https://viem.sh) only. It's the same code mopsy.family runs
 and the router calldata are ported from the app, and the ABIs are generated from the contract
 sources.
 
-**MOPSY is not deployed on X Layer mainnet yet**, so the package holds no MOPSY address, and reading one throws. Point it at
-a deployment first, such as a local fork: `configure({ startBlock, factory, hook, bondingCurve, ... })`.
+MOPSY V2 is live on X Layer mainnet, and the package ships its addresses: `MOPSY.factory` is
+[`0xCb578a03efE1375479D75373a4fd9637dBaBb50B`](https://www.oklink.com/xlayer/address/0xCb578a03efE1375479D75373a4fd9637dBaBb50B). To use a local fork instead,
+call `configure({ startBlock, factory, hook, bondingCurve, ... })` first. An address that doesn't exist yet, such as the MOPSY
+token's, throws when read.
 
 ## Install
 
@@ -46,11 +48,9 @@ Node 22.18 or newer, or any bundler that understands ES modules.
 
 ```ts
 import { createPublicClient, http, parseEther } from "viem";
-import { configure, xlayer, listLaunches, getLaunchByToken, quoteBuy, minOut, poolBuyNative, curveBuy } from "mopsy-sdk";
+import { xlayer, listLaunches, getLaunchByToken, quoteBuy, minOut, poolBuyNative, curveBuy } from "mopsy-sdk";
 
 const client = createPublicClient({ chain: xlayer, transport: http() });
-
-configure({ startBlock, factory, hook, bondingCurve }); // until the mainnet addresses ship with the package
 
 // Token discovery, newest first.
 const launches = await listLaunches(client);
@@ -103,7 +103,7 @@ const tx = q.venue === "curve"
 | `approve`, `routerApprovals(token, expiration)` | The approvals each trade needs: the curve, or Permit2 and the router |
 | `releaseLock(scheduleId)`, `claimRewards(token)` | Release unlocked tokens to their beneficiary; claim holder rewards |
 
-Also exported: every MOPSY ABI, `configure`, the `MOPSY` and `UNISWAP` addresses, `xlayer` (a viem chain), the curve math as
+Also exported: every MOPSY ABI, `configure`, `MAINNET`, the `MOPSY` and `UNISWAP` addresses, `xlayer` (a viem chain), the curve math as
 `bonding.*`, and `encodeLinks` / `decodeLinks` for launch metadata.
 
 ## Token locks
@@ -174,12 +174,12 @@ const toOkb = routeSellForOkb(token, { okbOut, maxIn, deadline }, { hook }); // 
 
 ```sh
 npm test            # offline: curve math against the contract's test vector, metadata, launch checks, calldata
-npm run test:live   # read-only against the deployment in MOPSY_DEPLOYMENT, simulated with eth_call
+npm run test:live   # read-only against X Layer mainnet, trades simulated with eth_call
 npm run test:fork   # on a local Anvil fork: launch, trade, lock, release (needs ANVIL_RPC_URL, MOPSY_DEPLOYMENT)
-npm run test:reference  # is that deployment's bonding reference fresh today?
+npm run test:reference  # is the bonding reference fresh today?
 ```
 
-The live tests check that the SDK's curve quotes equal `BondingCurve.quoteBuy` and `quoteSell` to the wei. They also
+The live tests check the shipped addresses against the factory's own wiring, and the TokenLocker's. Once launches exist they also check that the SDK's curve quotes equal `BondingCurve.quoteBuy` and `quoteSell` to the wei. They also
 simulate curve and pool buys built by the SDK at exactly the quoted output, and check that one wei more reverts.
 
 The fork tests send real transactions to a local fork only: a bonding launch and a curve buy, then a Direct launch with
@@ -192,18 +192,19 @@ anvil --fork-url https://rpc.xlayer.tech --chain-id 196
 ANVIL_RPC_URL=http://127.0.0.1:8545 MOPSY_DEPLOYMENT=deployment.json npm run test:fork
 ```
 
-Without `MOPSY_DEPLOYMENT` the live, fork and reference tests are skipped. CI runs the offline tests until MOPSY is
-deployed on X Layer.
+`MOPSY_DEPLOYMENT` points the live and reference tests at that fork too. CI runs the offline tests, and checks the shipped
+addresses against mainnet. Full history scans need a dedicated node in `XLAYER_RPC_URL`: the public RPC answers 100 blocks of
+logs at a time.
 
 ## MOPSY repositories
 
 | Repository | |
 |---|---|
 | [mopsy-xlayer](https://github.com/mopsyfamily/mopsy-xlayer) | Contracts, the mopsy.family app, keeper |
-| **mopsy-sdk** | This TypeScript SDK |
-| [mopsy-indexer](https://github.com/mopsyfamily/mopsy-xlayer-indexer) | Event indexer with SQLite and a small HTTP API |
-| [mopsy-integrations](https://github.com/mopsyfamily/mopsy-xlayer-integrations) | ABIs, addresses, events and guides for integrators |
-| [mopsy-docs](https://github.com/mopsyfamily/mopsy-xlayer-docs) | Documentation for creators, traders and developers |
+| **mopsy-xlayer-sdk** | This TypeScript SDK |
+| [mopsy-xlayer-indexer](https://github.com/mopsyfamily/mopsy-xlayer-indexer) | Event indexer with SQLite and a small HTTP API |
+| [mopsy-xlayer-integrations](https://github.com/mopsyfamily/mopsy-xlayer-integrations) | ABIs, addresses, events and guides for integrators |
+| [mopsy-xlayer-docs](https://github.com/mopsyfamily/mopsy-xlayer-docs) | Documentation for creators, traders and developers |
 
 ## License
 

@@ -29,6 +29,9 @@ jobs:
       - name: Committed dist/ matches the sources
         run: git diff --exit-code -- dist
       - run: npm audit --audit-level=high
+      # The other live tests scan every block since deployment, too long for the public RPC.
+      - name: Shipped addresses match X Layer mainnet (read-only)
+        run: node --test --test-name-pattern="shipped mainnet|token locker" test/live.test.ts
 
   secrets:
     name: Secret scan

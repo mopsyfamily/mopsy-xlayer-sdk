@@ -10,7 +10,7 @@ export const xlayer: Chain = defineChain({
   contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
 });
 
-/** Every address of a MOPSY deployment on X Layer, and the block just before it. `v3` is TOKEN/MOPSY. */
+/** Every address of a MOPSY deployment on X Layer, and the block of its first contract. `v3` is TOKEN/MOPSY. */
 export type Deployment = {
   startBlock: bigint;
   factory: Address;
@@ -28,25 +28,40 @@ export type Deployment = {
   v3: Partial<Record<"factory" | "hook" | "bondingCurve" | "lpLocker" | "vestingVault" | "socialFeeVault", Address>>;
 };
 
-// NOT DEPLOYED: MOPSY has no contracts on X Layer mainnet yet. Filled from mopsy-xlayer's deployments/196*.json then.
-const deployed: Partial<Deployment> = {};
+/** MOPSY V2 on X Layer mainnet, from mopsy-xlayer's deployments/196*.json. No MOPSY token yet, and no V3: reading those throws. */
+export const MAINNET = {
+  startBlock: 79938932n,
+  factory: "0xCb578a03efE1375479D75373a4fd9637dBaBb50B",
+  hook: "0x3241C0f699de31C4d1537bc9D1d2B57e1b5de0Cc",
+  bondingCurve: "0x761e4AE29C894BEfa367026C733e9e91B3EEcdcB",
+  lpLocker: "0xFA58b110363fAE2fc6632c97C2d5878d97BC8d62",
+  vestingVault: "0x47Be29D80b28D451cb6ACe3828DF4dB94e9245F6",
+  socialFeeVault: "0x3A6d7F123B7170Aaf8F716d71D733c821fbA9Ef7",
+  protocolFeeVault: "0x814E8170dADE0C76a9D47a31EFFe47687Dc5cE6a",
+  tokenLocker: "0x0553779B1A993e20b81d8B1a3360d84D305Ce41F",
+  tokenLockerImplementation: "0x52E181b71031eAdB6EB94B0c715b5106Ef4df6F8",
+} as const satisfies Partial<Deployment>;
 
-/** Point the SDK at a deployment: a local fork, or a mainnet one newer than this package. Merges into the current one.
- * A different factory needs its own hook and curve: give the three together. */
+let deployed: Partial<Deployment> = { ...MAINNET };
+
+/** Point the SDK at another deployment, such as a local fork. Merges into the current one. A different factory needs its
+ * own hook and curve: give the three together. The old factory's other addresses are dropped, never mixed in. */
 export function configure(d: Partial<Deployment>): void {
   for (const [now, next] of [[deployed, d], [deployed.v3, d.v3]] as const)
     if (next?.factory && now?.factory && next.factory !== now.factory && !(next.hook && next.bondingCurve))
       throw new Error("configure(): a new factory needs its hook and bondingCurve too");
-  Object.assign(deployed, d, { v3: { ...deployed.v3, ...d.v3 } });
+  const { tokenLocker, tokenLockerImplementation, mopsyToken } = deployed; // belong to no factory
+  const base = d.factory && d.factory !== deployed.factory ? { tokenLocker, tokenLockerImplementation, mopsyToken } : deployed;
+  deployed = { ...base, ...d, v3: { ...deployed.v3, ...d.v3 } };
 }
 
 const need = <K extends keyof Deployment>(k: K): Deployment[K] => {
   const v = deployed[k];
-  if (v === undefined) throw new Error(`MOPSY is not deployed on X Layer yet: no ${k} (set it with configure())`);
+  if (v === undefined) throw new Error(`this MOPSY deployment has no ${k} (set it with configure())`);
   return v as Deployment[K];
 };
 
-/** The deployment in use. Reading an address that isn't known throws instead of returning something made up. */
+/** The deployment in use: X Layer mainnet unless configure() changed it. Reading an address that isn't known throws instead of returning something made up. */
 export const MOPSY = {
   get startBlock() { return need("startBlock"); },
   get factory() { return need("factory"); },

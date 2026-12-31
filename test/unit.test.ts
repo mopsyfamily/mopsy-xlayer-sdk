@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodeAbiParameters, decodeFunctionData, zeroAddress, type Address } from "viem";
 import {
+  MAINNET,
   MOPSY,
   UNISWAP,
   WOKB,
@@ -25,9 +26,10 @@ import {
 
 const S = 10n ** 27n;
 
-test("before a deployment is known, every address throws instead of being made up", () => {
-  assert.throws(() => MOPSY.factory, /not deployed on X Layer yet: no factory/);
-  assert.throws(() => MOPSY.tokenLocker, /no tokenLocker/);
+test("mainnet is the default, and an address that doesn't exist yet throws instead of being made up", () => {
+  assert.equal(MOPSY.factory, MAINNET.factory);
+  assert.equal(MOPSY.tokenLocker, MAINNET.tokenLocker);
+  assert.throws(() => MOPSY.mopsyToken, /no mopsyToken/);
   assert.deepEqual(MOPSY.v3, {});
 });
 
@@ -40,6 +42,7 @@ const CURVE: Address = "0xcccccccccccccccccccccccccccccccccccccccc";
 test("configure points the SDK at a deployment", () => {
   configure({ factory: FACTORY, hook: HOOK, bondingCurve: CURVE, tokenLocker: LOCKER, mopsyToken: MOPSY_TOKEN });
   assert.equal(MOPSY.factory, FACTORY);
+  // Mainnet's locker belongs to mainnet's factory: another factory must not inherit it.
   assert.throws(() => MOPSY.lpLocker, /no lpLocker/);
 });
 const creator: Address = "0x1111111111111111111111111111111111111111";

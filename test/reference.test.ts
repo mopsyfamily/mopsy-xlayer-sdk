@@ -5,13 +5,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createPublicClient, http } from "viem";
 import { MOPSY, bonding, xlayer, fairLaunchFactoryAbi } from "../src/index.ts";
-import { skip } from "./deployment.ts";
+import "./deployment.ts";
 
 const client = createPublicClient({ chain: xlayer, transport: http(process.env.XLAYER_RPC_URL, { retryCount: 5 }) });
 const read = (functionName: "refStartMcap" | "refUpdatedAt" | "REF_MAX_AGE" | "MIN_REF_START_MCAP" | "MAX_REF_START_MCAP") =>
   client.readContract({ address: MOPSY.factory, abi: fairLaunchFactoryAbi, functionName }) as Promise<bigint | number>;
 
-test("the bonding reference is in bounds and fresh", { skip }, async () => {
+test("the bonding reference is in bounds and fresh", async () => {
   const [ref, updatedAt, maxAge, min, max, block] = await Promise.all([
     read("refStartMcap"), read("refUpdatedAt"), read("REF_MAX_AGE"), read("MIN_REF_START_MCAP"), read("MAX_REF_START_MCAP"), client.getBlock(),
   ]);
