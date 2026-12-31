@@ -11,7 +11,7 @@
   &nbsp;·&nbsp;
   <a href="https://x.com/usemopsy">X</a>
   &nbsp;·&nbsp;
-  <a href="https://t.me/mopsyfamily">Telegram</a>
+  <a href="https://t.me/Usemopsy">Telegram</a>
 </p>
 
 <p align="center">
